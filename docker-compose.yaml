@@ -1,0 +1,83 @@
+
+services:
+
+  namenode:
+    image: svenlindstroem/hadoop
+    hostname: namenode
+    entrypoint: ["/usr/local/bin/init-user-dirs.sh"]
+    container_name: namenode
+    command: ["hdfs", "namenode"]
+    volumes:
+      - ./local-data:/data-import
+      - hadoop-config:/opt/hadoop/etc/hadoop
+      - hdfs-namenode:/hdfs/namenode
+    ports:
+      - "9870:9870"
+    environment:
+      ENSURE_NAMENODE_DIR: "/hdfs/namenode"
+
+  datanode:
+    image: svenlindstroem/hadoop
+    hostname: datanode
+    container_name: datanode
+    command: ["hdfs", "datanode"]
+    volumes:
+      - hadoop-config:/opt/hadoop/etc/hadoop
+      - hdfs-datanode:/hdfs/datanode
+
+  resourcemanager:
+    image: svenlindstroem/hadoop
+    hostname: resourcemanager
+    container_name: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    ports:
+      - "8088:8088"
+    volumes:
+      - hadoop-config:/opt/hadoop/etc/hadoop
+
+  nodemanager:
+    image: svenlindstroem/hadoop
+    hostname: nodemanager
+    container_name: nodemanager
+    command: ["yarn", "nodemanager"]
+    volumes:
+      - hadoop-config:/opt/hadoop/etc/hadoop
+
+  spark:
+    image: svenlindstroem/spark
+    hostname: spark
+    container_name: spark
+    command: ["sleep", "infinity"]
+    environment:
+      - HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
+      - YARN_CONF_DIR=/opt/hadoop/etc/hadoop
+    volumes:
+      - hadoop-config:/opt/hadoop/etc/hadoop
+      - ./spark-apps:/spark-apps
+    depends_on:
+      - namenode
+      - resourcemanager
+      - datanode
+
+  jupyter:
+    image: jupyter/pyspark-notebook
+    container_name: jupyter
+    ports:
+      - "8888:8888"
+    environment:
+      - PYSPARK_PYTHON=python
+      - PYSPARK_DRIVER_PYTHON=python
+      - SPARK_MASTER=yarn
+      - HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
+    volumes:
+      - ./notebooks:/home/jovyan/work
+      - hadoop-config:/opt/hadoop/etc/hadoop
+    depends_on:
+      - spark
+      - namenode
+      - resourcemanager
+
+volumes:
+  hadoop-config:
+  hdfs-namenode:
+  hdfs-datanode:
