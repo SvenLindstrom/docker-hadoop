@@ -11,7 +11,7 @@ ls-hdfs:
 	sudo docker exec -it namenode hdfs dfs -ls /data
 
 notebook:
-	sudo docker exec -it jupyter jupyter server lis
+	sudo docker exec -it jupyter jupyter server list
 
 init:
 	mkdir -p hdfs/namenode hdfs/datanode local-data
